@@ -1,6 +1,6 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.13.1",
+  "sdk_version": "6.21.0",
   "app_id": "manhattan-associates-wms-connector",
   "version": "0.1.0",
   "name": "Manhattan Associates WMS",
@@ -14,7 +14,7 @@
   "tools": [
     {
       "name": "connect_manhattan_associates_wms_connector",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Connect Manhattan Active WMS account via credentials.",
       "action_type": "write",
       "chain_callable": true,
       "effects": [
@@ -22,12 +22,63 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "label": {
+            "default": "",
+            "description": "Friendly connection label, e.g. Primary Manhattan Active WMS.",
+            "title": "Label",
+            "type": "string"
+          },
+          "api_key": {
+            "description": "Logistics API Key / Access Token",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "base_url": {
+            "default": "https://api.manh.com/wms/v1",
+            "description": "Manhattan Active WMS API base URL.",
+            "title": "Base Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "title": "ConnectParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "masked_key": {
+            "title": "Masked Key",
+            "type": "string"
+          },
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "masked_key",
+          "base_url",
+          "is_active"
+        ],
+        "title": "ConnectionRecord",
+        "type": "object"
       },
       "event": "manhattan-associates-wms-connector.connect_manhattan_associates_wms_connector",
       "background": false,
@@ -37,7 +88,7 @@
     },
     {
       "name": "list_connections",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List configured Manhattan Active WMS connections.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -45,12 +96,66 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "description": "Empty parameters model.",
+        "properties": {},
+        "title": "NoParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "ConnectionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "title": "Label",
+                "type": "string"
+              },
+              "masked_key": {
+                "title": "Masked Key",
+                "type": "string"
+              },
+              "base_url": {
+                "title": "Base Url",
+                "type": "string"
+              },
+              "is_active": {
+                "title": "Is Active",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "masked_key",
+              "base_url",
+              "is_active"
+            ],
+            "title": "ConnectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ConnectionRecord"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connections",
+          "total"
+        ],
+        "title": "ConnectionList",
+        "type": "object"
       },
       "event": "manhattan-associates-wms-connector.list_connections",
       "background": false,
@@ -60,7 +165,7 @@
     },
     {
       "name": "disconnect_manhattan_associates_wms_connector",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Disconnect Manhattan Active WMS account and delete stored credentials.",
       "action_type": "destructive",
       "chain_callable": true,
       "effects": [
@@ -68,12 +173,34 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Connection identifier (empty uses active connection).",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
       },
       "event": "manhattan-associates-wms-connector.disconnect_manhattan_associates_wms_connector",
       "background": false,
@@ -83,7 +210,7 @@
     },
     {
       "name": "list_shipments",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List shipments in Manhattan Active WMS.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -91,12 +218,101 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Max records to return.",
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ListShipmentParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "ShipmentRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Name"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Status"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "raw": {
+                "additionalProperties": true,
+                "title": "Raw",
+                "type": "object"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "title": "ShipmentRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "shipments": {
+            "items": {
+              "$ref": "#/$defs/ShipmentRecord"
+            },
+            "title": "Shipments",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shipments",
+          "total"
+        ],
+        "title": "ShipmentList",
+        "type": "object"
       },
       "event": "manhattan-associates-wms-connector.list_shipments",
       "background": false,
@@ -106,7 +322,7 @@
     },
     {
       "name": "get_shipment",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Get details of one Shipment in Manhattan Active WMS.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -114,12 +330,78 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "shipment_id": {
+            "description": "Manhattan Active WMS Shipment ID.",
+            "title": "Shipment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "title": "GetShipmentParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "title": "Raw",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ShipmentRecord",
+        "type": "object"
       },
       "event": "manhattan-associates-wms-connector.get_shipment",
       "background": false,
@@ -129,7 +411,7 @@
     },
     {
       "name": "audit_shipment_health",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Audit health of Manhattan Active WMS shipments and connectivity.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -137,12 +419,44 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Connection identifier (empty uses active connection).",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "healthy": {
+            "title": "Healthy",
+            "type": "boolean"
+          },
+          "total_shipments": {
+            "title": "Total Shipments",
+            "type": "integer"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "healthy",
+          "total_shipments",
+          "summary"
+        ],
+        "title": "AuditHealthReport",
+        "type": "object"
       },
       "event": "manhattan-associates-wms-connector.audit_shipment_health",
       "background": false,
@@ -160,6 +474,16 @@
       "interval_sec": 60
     }
   },
+  "secrets": [
+    {
+      "name": "manhattan_associates_wms_connector_connections",
+      "description": "Stored encrypted connections and credentials for manhattan-associates-wms-connector",
+      "required": false,
+      "write_mode": "user",
+      "max_bytes": 4096,
+      "scope": "user"
+    }
+  ],
   "panels": [
     {
       "panel_id": "manhattan_wms_sidebar",
@@ -168,16 +492,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
-    },
-    {
-      "panel_id": "__manhattan_wms_settings",
-      "slot": "center",
-      "title": "",
-      "tree": {},
-      "icon": "",
-      "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
   ],
   "pricing": {
@@ -228,12 +545,5 @@
       "get_campaign_analytics": 8
     },
     "notes": "Canonical pricing aligned with PRICING_POLICY.md (standard scale 0/8/16/20/40/60)."
-  },
-  "secrets": [
-    {
-      "name": "manhattan_associates_wms_connector_connections",
-      "description": "Stored encrypted connections and credentials for manhattan-associates-wms-connector",
-      "required": false
-    }
-  ]
+  }
 }

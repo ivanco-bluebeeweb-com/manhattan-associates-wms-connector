@@ -14,6 +14,9 @@ ext = Extension(
 
 chat = ChatExtension(ext)
 
+# Declared secrets (migrated from imperal.json for SDK 6.21.0 build parity)
+ext.secret(name='manhattan_associates_wms_connector_connections', description='Stored encrypted connections and credentials for manhattan-associates-wms-connector', required=False)
+
 @ext.health_check
 async def health_check(ctx) -> dict:
     raw = await ctx.secrets.get("manhattan_wms_connections")
